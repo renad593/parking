@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parking Master | Smart Three-Floor Parking System</title>
+<style>
+:root{--bg:#050914;--c:#22e4ff;--b:#3b82f6;--v:#8b5cf6;--t:#e8f1ff;--m:#8aa0c4;--ok:#34f5a5;--warn:#ffb84d;--ln:rgba(80,140,255,.2);--mono:ui-monospace,"Cascadia Code",Consolas,monospace}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;scroll-snap-type:y proximity}
+body{background:var(--bg);color:var(--t);font:17px/1.5 "Segoe UI",system-ui,sans-serif;background-image:linear-gradient(rgba(80,140,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(80,140,255,.07) 1px,transparent 1px);background-size:56px 56px;background-attachment:fixed}
+section{min-height:100vh;scroll-snap-align:start;padding:8vh 9vw 8vh 11vw;display:grid;align-content:center;gap:2rem}
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:4vw;align-items:center}
+@media(max-width:900px){.split{grid-template-columns:1fr}section{padding:8vh 6vw 10vh 14vw}}
+h1{font-size:clamp(3rem,9vw,7.5rem);line-height:.95;font-weight:800;letter-spacing:-.03em;text-shadow:0 0 40px rgba(34,228,255,.45)}
+h2{font-size:clamp(2rem,4.4vw,3.5rem);line-height:1.05;font-weight:700;letter-spacing:-.02em}
+h3{font-size:1.05rem;font-weight:600;color:var(--c);font-family:var(--mono)}
+.sub{font-size:clamp(1.2rem,2.2vw,1.8rem);color:var(--c)}
+.mut{color:var(--m)}
+.mono,code{font-family:var(--mono)}
+ul{list-style:none;padding:0;display:grid;gap:.7rem}
+li{padding-left:1.2rem;position:relative}
+li:before{content:"";position:absolute;left:0;top:.65em;width:7px;height:7px;background:var(--c);box-shadow:0 0 8px var(--c)}
+.glass{background:rgba(12,22,48,.62);backdrop-filter:blur(8px);border:1px solid var(--ln);border-radius:10px;padding:1.1rem 1.3rem}
+.eq{font-family:var(--mono);font-size:clamp(.85rem,1.3vw,1.05rem);border-left:2px solid var(--c);background:rgba(34,228,255,.06);padding:.55rem .9rem;display:block;margin:.4rem 0}
+.team{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.4rem 1.2rem;font-family:var(--mono);font-size:.85rem;color:var(--m);max-width:760px}
+.team span{border-bottom:1px dashed var(--ln);padding:2px 0;outline:0}.team span:focus{color:var(--c);border-color:var(--c)}
+svg{width:100%;height:auto;display:block}
+.flow{stroke-dasharray:6 10;animation:d 1.2s linear infinite}
+@keyframes d{to{stroke-dashoffset:-32}}
+.glow{filter:drop-shadow(0 0 6px var(--c))}
+/* nav */
+#dots{position:fixed;left:3vw;top:50%;transform:translateY(-50%);display:grid;gap:14px;z-index:9}
+#dots button{width:10px;height:10px;border:1px solid var(--m);background:none;border-radius:50%;cursor:pointer;padding:0;transition:.25s}
+#dots button.on{background:var(--c);border-color:var(--c);box-shadow:0 0 12px var(--c);transform:scale(1.5)}
+#cnt{position:fixed;left:3vw;bottom:4vh;font:.9rem var(--mono);color:var(--c);z-index:9}
+#arrows{position:fixed;right:2.5vw;bottom:4vh;display:grid;gap:10px;z-index:9}
+#arrows button{width:46px;height:46px;border:1px solid var(--c);background:rgba(5,9,20,.8);color:var(--c);border-radius:8px;cursor:pointer;font-size:1.2rem;transition:.2s}
+#arrows button:hover:not(:disabled){background:var(--c);color:var(--bg);box-shadow:0 0 18px var(--c)}
+#arrows button:disabled{opacity:.25;cursor:default}
+button:focus-visible{outline:2px solid var(--v);outline-offset:3px}
+/* floors compare */
+.fl{display:grid;grid-template-columns:2.2rem repeat(10,1fr);gap:4px;align-items:center;margin:6px 0;font:.75rem var(--mono);color:var(--m)}
+.fl i{height:16px;border:1px solid var(--ln);border-radius:2px}.fl i.f{background:var(--b);border-color:var(--b)}
+.good .fl i.f{background:var(--c);box-shadow:0 0 6px var(--c)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}@media(max-width:700px){.cmp{grid-template-columns:1fr}}
+.tag{font:.85rem var(--mono);margin-bottom:.5rem;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.chip{font:.95rem var(--mono);border:1px solid var(--ln);padding:.35rem .7rem;border-radius:6px;background:rgba(12,22,48,.6)}
+.chip.big{font-size:1.5rem;color:var(--c);border-color:var(--c)}
+/* logic panel */
+.tg{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
+.tg button{font:.9rem var(--mono);color:var(--m);background:none;border:1px solid var(--ln);border-radius:6px;padding:.4rem .7rem;cursor:pointer}
+.tg button.on{color:var(--bg);background:var(--c);border-color:var(--c);box-shadow:0 0 12px var(--c)}
+.row{display:grid;grid-template-columns:minmax(130px,1.1fr) 56px 64px;gap:.5rem 1rem;align-items:center;padding:.6rem 0;border-top:1px solid var(--ln)}
+.row code{grid-column:1/-1;font-size:.82rem;color:var(--m)}
+.ins{display:flex;flex-wrap:wrap;gap:6px}
+.in{display:inline-flex;align-items:center;gap:3px;font:.8rem var(--mono);border:1px solid var(--ln);border-radius:4px;padding:2px 6px;color:var(--m);transition:.2s}
+.in.on{color:var(--c);border-color:var(--c);box-shadow:0 0 8px rgba(34,228,255,.5)}
+.in svg{width:20px;height:14px}
+.gate path{fill:none;stroke:var(--m);stroke-width:2;transition:.2s}
+.gate.on path{stroke:var(--ok);filter:drop-shadow(0 0 5px var(--ok))}
+.out{font:700 .95rem var(--mono);color:var(--m);text-align:center;border:1px solid var(--ln);border-radius:6px;padding:.3rem 0;transition:.2s}
+.out.on{color:var(--bg);background:var(--ok);border-color:var(--ok);box-shadow:0 0 14px var(--ok)}
+#dec{font:.95rem var(--mono);color:var(--ok);margin-top:.6rem;min-height:1.5em}
+/* bits */
+.bits{display:flex;gap:6px}.bit{text-align:center;font:.7rem var(--mono);color:var(--m)}
+.bit b{display:block;width:44px;line-height:44px;font-size:1.4rem;border:1px solid var(--ln);border-radius:6px;color:var(--t);margin-bottom:3px}.bit b.one{color:var(--c);border-color:var(--c);box-shadow:0 0 10px rgba(34,228,255,.4)}
+.range{height:14px;border:1px solid var(--ln);border-radius:3px;position:relative;margin:.5rem 0}.range div{position:absolute;inset:0 35.5% 0 0;background:linear-gradient(90deg,var(--b),var(--c))}
+.btn.on{background:var(--c);color:var(--bg);box-shadow:0 0 12px var(--c)}
+/* sim */
+.sim{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem}@media(max-width:600px){.sim{grid-template-columns:1fr}}
+.fc{text-align:center}.fc.hit{animation:hit .5s}@keyframes hit{50%{box-shadow:0 0 24px var(--c)}}
+.fc svg{width:84px;margin:.5rem auto}
+.lamp{font:.75rem var(--mono);padding:.25rem;border:1px solid var(--ln);border-radius:4px;color:var(--m);margin:.5rem 0}.lamp.on{color:var(--bg);background:var(--warn);border-color:var(--warn);box-shadow:0 0 12px var(--warn)}
+#fullL.on{background:#ff5470;border-color:#ff5470;box-shadow:0 0 16px #ff5470}
+.btn{font:.85rem var(--mono);color:var(--c);background:none;border:1px solid var(--c);border-radius:6px;padding:.45rem .9rem;cursor:pointer}.btn:hover{background:var(--c);color:var(--bg)}
+.bar{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-bottom:.8rem}
+/* status */
+.st{display:grid;gap:.5rem}.st li:before{display:none}.st li{padding-left:1.6rem}.st li:after{position:absolute;left:0;font-family:var(--mono)}
+.ok li:after{content:"\2713";color:var(--ok)}.pend li:after{content:"\25CB";color:var(--warn)}
+.thanks{font-size:clamp(2.5rem,7vw,5.5rem);font-weight:800;line-height:1;letter-spacing:-.03em}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<nav id="dots" aria-label="Sections"></nav>
+<div id="cnt" aria-live="polite">01/07</div>
+<div id="arrows"><button id="up" aria-label="Previous section">&#9650;</button><button id="dn" aria-label="Next section">&#9660;</button></div>
+
+<main>
+<!-- 01 -->
+<section id="s1">
+ <div class="split">
+  <div style="display:grid;gap:1.2rem">
+   <h1>PARKING<br>MASTER</h1>
+   <p class="sub">Smart Three-Floor Parking System</p>
+   <p class="mut">Intelligent Parking Allocation Through Digital Logic</p>
+   <p class="mono" style="color:var(--v)">Digital Logic Design Project</p>
+  </div>
+  <svg viewBox="0 0 520 420" role="img" aria-label="Three parking floors connected by digital signal paths">
+   <g font-family="monospace" font-size="11" fill="#22e4ff" opacity=".25"><text x="300" y="30">0110 1001 0011</text><text x="360" y="395">1010 0100 1110</text><text x="40" y="45">1100 0101</text></g>
+   <g fill="rgba(59,130,246,.08)" stroke="#3b82f6" stroke-width="1.5">
+    <polygon points="90,290 430,290 490,256 150,256"/><polygon points="90,190 430,190 490,156 150,156"/><polygon points="90,90 430,90 490,56 150,56"/>
+   </g>
+   <g stroke="#22e4ff" stroke-width="2" fill="none" class="glow">
+    <path class="flow" d="M40 400V72H120M40 172H120M40 272H120"/>
+   </g>
+   <g fill="#22e4ff"><circle cx="40" cy="272" r="4"/><circle cx="40" cy="172" r="4"/><circle cx="40" cy="72" r="4"/></g>
+   <g font-family="monospace" font-size="13" fill="#e8f1ff"><text x="170" y="278">FLOOR 1 · 20</text><text x="170" y="178">FLOOR 2 · 20</text><text x="170" y="78">FLOOR 3 · 20</text><text x="14" y="418" fill="#8b5cf6">ENTRY</text></g>
+   <g stroke="#8b5cf6" stroke-width="1.5" fill="none"><path d="M360 272h60M360 172h60M360 72h60"/><rect x="420" y="264" width="16" height="16"/><rect x="420" y="164" width="16" height="16"/><rect x="420" y="64" width="16" height="16"/></g>
+  </svg>
+ </div>
+ <div class="team" aria-label="Team members"><span>Renad Abdelraheem</span><span>Youtsena Maged</span><span>Jessica Osama</span><span>Rawda Mohamed</span><span>Omar Mohamed</span><span>Mohamed Ahmed</span><span>Senussi Alam El-Din Senussi</span><span>Mahmoud Mohy</span><span>Mohamed Arafa</span><span>Mohamed Mahmoud</span></div>
+</section>
+
+<!-- 02 -->
+<section id="s2">
+ <h2>The problem</h2>
+ <div class="split">
+  <ul>
+   <li>Drivers waste time searching for free spaces.</li>
+   <li>Without organized allocation, one floor can be crowded while others have space.</li>
+   <li>Manual counting can give inaccurate parking information.</li>
+   <li>Drivers need a clear signal when parking is full.</li>
+  </ul>
+  <div class="cmp">
+   <div class="glass"><span class="tag" style="color:#ff7a8c">Unorganized</span><div id="bad"></div><p class="mut" style="font-size:.9rem;margin-top:.6rem">Uneven use. No clear answer.</p></div>
+   <div class="glass good"><span class="tag" style="color:var(--c)">Digital allocation</span><div id="good"></div><p class="mut" style="font-size:.9rem;margin-top:.6rem">Floor 1 fills first, then Floor 2, then Floor 3.</p></div>
+  </div>
+ </div>
+</section>
+
+<!-- 03 -->
+<section id="s3">
+ <h2>Our proposed solution</h2>
+ <div class="split">
+  <div style="display:grid;gap:1.3rem">
+   <div class="chips"><span class="chip big">3 floors</span><span class="chip big">20 spaces each</span><span class="chip big">60 total</span></div>
+   <div class="chips"><span class="chip">Floor 1</span>&rarr;<span class="chip">Floor 2</span>&rarr;<span class="chip">Floor 3</span><span class="mut mono" style="font-size:.85rem">priority order</span></div>
+   <ul><li>Independent vehicle counter for each floor</li><li>Entry and exit control</li><li>Floor FULL detection and a general FULL indication</li></ul>
+  </div>
+  <svg viewBox="0 0 560 360" role="img" aria-label="System overview">
+   <g font-family="monospace" font-size="13" fill="#e8f1ff" stroke-width="1.5">
+    <rect x="10" y="150" width="90" height="50" rx="6" fill="rgba(139,92,246,.12)" stroke="#8b5cf6"/><text x="30" y="180" stroke="none">ENTRY</text>
+    <rect x="160" y="120" width="130" height="110" rx="6" fill="rgba(34,228,255,.08)" stroke="#22e4ff" class="glow"/><text x="178" y="168" stroke="none">PRIORITY</text><text x="178" y="188" stroke="none">CONTROL</text>
+    <g fill="rgba(59,130,246,.1)" stroke="#3b82f6"><rect x="400" y="20" width="150" height="70" rx="6"/><rect x="400" y="145" width="150" height="70" rx="6"/><rect x="400" y="270" width="150" height="70" rx="6"/></g>
+    <g stroke="none"><text x="416" y="50">FLOOR 3</text><text x="416" y="175">FLOOR 2</text><text x="416" y="300">FLOOR 1</text></g>
+    <g fill="#8aa0c4" font-size="11" stroke="none"><text x="416" y="72">counter · 20 spaces</text><text x="416" y="197">counter · 20 spaces</text><text x="416" y="322">counter · 20 spaces</text><text x="316" y="62" fill="#22e4ff">UP3</text><text x="316" y="167" fill="#22e4ff">UP2</text><text x="316" y="283" fill="#22e4ff">UP1</text></g>
+   </g>
+   <g fill="none" stroke="#22e4ff" stroke-width="2" class="glow"><path class="flow" d="M100 175H160M290 175H345V55H400M290 175H400M290 175H345V305H400"/></g>
+   <path d="M475 345v10H80V210" stroke="#8aa0c4" stroke-dasharray="3 6" fill="none"/><text x="130" y="350" font-family="monospace" font-size="11" fill="#8aa0c4">EXIT &rarr; decreases that floor's counter</text>
+  </svg>
+ </div>
+</section>
+
+<!-- 04 -->
+<section id="s4">
+ <h2>Digital logic &amp; priority control</h2>
+ <div class="split">
+  <div style="display:grid;gap:1.2rem">
+   <div class="glass mono" style="font-size:.88rem;display:grid;gap:.25rem">
+    <span><b style="color:var(--c)">E</b> Entry Request &nbsp;<b style="color:var(--c)">A</b> Floor 1 Full</span>
+    <span><b style="color:var(--c)">B</b> Floor 2 Full &nbsp;<b style="color:var(--c)">C</b> Floor 3 Full</span>
+    <span><b style="color:var(--ok)">UP1</b> <b style="color:var(--ok)">UP2</b> <b style="color:var(--ok)">UP3</b> select Floor 1 / 2 / 3</span>
+    <span><b style="color:var(--ok)">FULL</b> all floors are full</span>
+   </div>
+   <ul>
+    <li>Floor 1 has space: select Floor 1.</li>
+    <li>Floor 1 full, Floor 2 has space: select Floor 2.</li>
+    <li>Floors 1 and 2 full, Floor 3 has space: select Floor 3.</li>
+    <li>All floors full: block new entry.</li>
+   </ul>
+  </div>
+  <div class="glass"><div class="bar"><span class="tag" style="color:var(--c)">TRY THE LOGIC</span><button class="btn" id="arrival">▶ Simulate car arrival</button></div><div class="tg" id="tg"></div><div id="rows"></div><div id="dec"></div></div>
+ </div>
+</section>
+
+<!-- 05 -->
+<section id="s5">
+ <h2>Counter design</h2>
+ <div class="split" style="grid-template-columns:minmax(0,4fr) minmax(0,7fr)">
+  <div style="display:grid;gap:1rem">
+   <ul><li>One counter for each floor.</li><li>Five D Flip-Flops store each count.</li><li>UP adds a car; DOWN removes one.</li><li>The shared clock updates the bits.</li></ul>
+   <div><code class="eq">COUNT_UP = UP · NOT(DOWN)</code><code class="eq">COUNT_DOWN = DOWN · NOT(UP)</code></div>
+   <p class="mono" style="font-size:.85rem;color:var(--m)">5 bits represent 0–31; parking limit is 0–20.</p>
+  </div>
+  <div class="glass">
+   <div class="bar" style="justify-content:space-between"><span class="tag" style="color:var(--c)">LIVE COUNTER LAB</span><span class="chip">5 D Flip-Flops</span></div>
+   <div class="bar"><button class="btn" id="addCar">＋ Add car</button><button class="btn" id="removeCar">− Remove car</button><button class="btn" id="rst">↺ Restart</button></div>
+   <svg viewBox="0 0 680 340" id="ctr" role="img" aria-label="Interactive five-bit counter with five D flip-flops"></svg>
+   <div class="chips" style="justify-content:space-between;margin-top:.5rem"><span class="chip big" id="decimal">00 / 20</span><span class="chip" id="binary">00000</span><span class="lamp" id="counterFull">SPACE AVAILABLE</span></div>
+   <p class="mut mono" style="font-size:.76rem;margin-top:.7rem">Press + / − and watch the five bits change. At 20, the FULL signal turns on.</p>
+  </div>
+ </div>
+</section>
+
+<!-- 06 -->
+<section id="s6">
+ <h2>Full detection, displays &amp; system flow</h2>
+ <div class="split">
+  <div style="display:grid;gap:1rem">
+   <ul><li>Each floor has a seven-segment display of its vehicle count.</li><li>Each floor has its own FULL indicator at 20 vehicles.</li><li>The general FULL signal needs all three floors full.</li><li>An exit decreases that floor's counter.</li><li>Counts must stay between 0 and 20.</li></ul>
+   <div class="bits"><div class="bit"><b class="one">1</b>Q4</div><div class="bit"><b>0</b>Q3</div><div class="bit"><b class="one">1</b>Q2</div><div class="bit"><b>0</b>Q1</div><div class="bit"><b>0</b>Q0</div><div class="mono" style="align-self:center;margin-left:.6rem;font-size:1.2rem;color:var(--c)">20 = 10100</div></div>
+   <div><code class="eq">FLOOR_FULL = Q4 AND NOT(Q3) AND Q2 AND NOT(Q1) AND NOT(Q0)</code><code class="eq">FULL = A AND B AND C</code></div>
+  </div>
+  <div class="glass">
+   <div class="bar"><button class="btn" id="enter">Vehicle enters</button><button class="btn" id="reset" style="color:var(--m);border-color:var(--ln)">Reset</button><span class="mono" id="msg" style="font-size:.85rem;color:var(--ok)"></span></div>
+   <div class="sim" id="sim"></div>
+   <div class="lamp" id="fullL" style="margin-top:.8rem;text-align:center">GENERAL FULL (all floors)</div>
+   <p class="mut mono" style="font-size:.75rem">Behavior demo of the intended design. Not a CircuitVerse result.</p>
+  </div>
+ </div>
+</section>
+
+
+<!-- 07 -->
+<section id="s7">
+ <h2>Parking challenge</h2>
+ <div class="split">
+  <div style="display:grid;gap:1rem">
+   <p class="sub">Can you guide the next car?</p>
+   <p class="mut">Read the floor status, then choose where the car should go.</p>
+   <div class="chips"><span class="chip big" id="challengeRound">ROUND 01 / 05</span><span class="chip" id="challengeScore">SCORE 0</span></div>
+   <div class="glass">
+    <span class="tag" style="color:var(--c)">MISSION</span>
+    <p id="challengeQuestion" style="font-size:1.15rem">A new car arrives. Which floor gets priority?</p>
+    <p class="mut" id="challengeHint" style="font-size:.85rem;margin-top:.5rem">Remember: Floor 1 → Floor 2 → Floor 3.</p>
+   </div>
+   <div class="bar" id="challengeChoices">
+    <button class="btn" data-choice="0">FLOOR 1</button>
+    <button class="btn" data-choice="1">FLOOR 2</button>
+    <button class="btn" data-choice="2">FLOOR 3</button>
+   </div>
+   <div class="bar"><button class="btn" id="challengeNext" disabled>NEXT CHALLENGE →</button><button class="btn" id="challengeRestart">RESTART</button></div>
+   <p class="mono" id="challengeFeedback" aria-live="polite" style="min-height:2rem;color:var(--ok)"></p>
+  </div>
+  <div class="glass" style="display:grid;gap:.8rem">
+   <span class="tag" style="color:var(--c)">LIVE PARKING STATUS</span>
+   <div id="challengeFloors" class="sim">
+    <div class="glass fc"><b class="mono">FLOOR 1</b><div class="chip big">08 / 20</div><div class="lamp">AVAILABLE</div></div>
+    <div class="glass fc"><b class="mono">FLOOR 2</b><div class="chip big">20 / 20</div><div class="lamp on">FULL</div></div>
+    <div class="glass fc"><b class="mono">FLOOR 3</b><div class="chip big">04 / 20</div><div class="lamp">AVAILABLE</div></div>
+   </div>
+   <div class="glass">
+    <span class="tag" style="color:var(--v)">THE RULE</span>
+    <p class="mono" style="font-size:.9rem">Choose the first floor that is NOT FULL.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 08 -->
+<section id="s8">
+ <h2>Implementation, testing &amp; conclusion</h2>
+ <p class="mut">Built in CircuitVerse.</p>
+ <div class="cmp">
+  <div class="glass"><h3>Verified so far</h3><ul class="st ok" style="margin-top:.8rem"><li>Priority allocation logic implemented and tested for the main allocation cases.</li><li>Five-bit up/down counter structure built; bits tested progressively for binary counting.</li></ul></div>
+  <div class="glass"><h3>Still to verify</h3><ul class="st pend" style="margin-top:.8rem"><li>Boundary protection at 0 and 20</li><li>Seven-segment displays</li><li>Exit integration</li><li>Full-system integration</li></ul></div>
+ </div>
+ <div style="display:grid;gap:.4rem">
+  <div class="thanks">Thank You</div><div class="sub">Questions?</div>
+  <svg viewBox="0 0 800 60" preserveAspectRatio="none" style="height:50px;margin-top:.8rem" aria-hidden="true"><path class="flow glow" d="M0 45H120V15H260V45H380V15H470V45H620V15H700V45H800" fill="none" stroke="#22e4ff" stroke-width="2"/></svg>
+ </div>
+</section>
+</main>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s),N=document.querySelectorAll('main section').length;
+/* navigation */
+const secs=[...document.querySelectorAll('section')],dots=$('#dots');let cur=0;
+secs.forEach((s,i)=>{const b=document.createElement('button');b.title='Section '+(i+1);b.setAttribute('aria-label','Go to section '+(i+1));b.onclick=()=>go(i);dots.append(b)});
+function go(i){secs[Math.max(0,Math.min(N-1,i))].scrollIntoView({behavior:'smooth'})}
+function mark(i){cur=i;[...dots.children].forEach((d,k)=>d.classList.toggle('on',k===i));$('#cnt').textContent=String(i+1).padStart(2,'0')+'/'+String(N).padStart(2,'0');$('#up').disabled=i===0;$('#dn').disabled=i===N-1}
+const io=new IntersectionObserver(e=>e.forEach(x=>{if(x.isIntersecting)mark(secs.indexOf(x.target))}),{rootMargin:'-45% 0px -45% 0px'});
+secs.forEach(s=>io.observe(s));mark(0);
+$('#up').onclick=()=>go(cur-1);$('#dn').onclick=()=>go(cur+1);
+addEventListener('keydown',e=>{if(e.target.isContentEditable)return;if(e.key==='ArrowDown'){e.preventDefault();go(cur+1)}if(e.key==='ArrowUp'){e.preventDefault();go(cur-1)}});
+document.querySelectorAll('.team span').forEach(s=>s.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();s.blur()}}));
+
+/* section 2: floor grids */
+function grid(el,pat){el.innerHTML=pat.map((n,f)=>'<div class="fl"><span>F'+(f+1)+'</span>'+Array.from({length:10},(_,i)=>'<i class="'+(pat[f][i]?'f':'')+'"></i>').join('')+'</div>').join('')}
+grid($('#bad'),[[1,0,1,1,0,1,0,0,1,1],[1,1,1,1,1,1,1,1,1,1],[0,0,1,0,0,0,1,0,0,0]]);
+grid($('#good'),[Array(10).fill(1),[1,1,1,1,0,0,0,0,0,0],Array(10).fill(0)]);
+
+/* section 4: interactive logic */
+const V={E:0,A:0,B:0,C:0},NAMES={E:'E',A:'A',B:'B',C:'C'};
+const ROWS=[['UP1',[['E'],['A',1]],'UP1 = E AND NOT(A)'],['UP2',[['E'],['A'],['B',1]],'UP2 = E AND A AND NOT(B)'],['UP3',[['E'],['A'],['B'],['C',1]],'UP3 = E AND A AND B AND NOT(C)'],['FULL',[['A'],['B'],['C']],'FULL = A AND B AND C']];
+const NOT='<svg viewBox="0 0 20 14"><path d="M1 1L13 7 1 13Z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="16" cy="7" r="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+const LBL={E:'E Entry',A:'A F1 full',B:'B F2 full',C:'C F3 full'};
+$('#tg').innerHTML=Object.keys(V).map(k=>'<button data-k="'+k+'" aria-pressed="false">'+LBL[k]+' = 0</button>').join('');
+$('#rows').innerHTML=ROWS.map((r,i)=>'<div class="row" id="r'+i+'"><div class="ins">'+r[1].map(x=>'<span class="in" data-v="'+x[0]+'" data-n="'+(x[1]||0)+'">'+x[0]+(x[1]?NOT:'')+'</span>').join('')+'</div><svg class="gate" viewBox="0 0 56 44"><path d="M4 4H28A18 18 0 0 1 28 40H4Z"/><path d="M0 14H4M0 30H4M46 22H56"/></svg><div class="out">'+r[0]+'</div><code>'+r[2]+'</code></div>').join('');
+function calc(){
+ const o=ROWS.map((r,i)=>{const row=$('#r'+i);let all=1;row.querySelectorAll('.in').forEach(n=>{const v=V[n.dataset.v]^+n.dataset.n;n.classList.toggle('on',!!v);if(!v)all=0});row.querySelector('.gate').classList.toggle('on',!!all);row.querySelector('.out').classList.toggle('on',!!all);return all});
+ $('#dec').textContent=o[3]?'All floors full: new entry blocked.':!V.E?'No entry request.':o[0]?'Floor 1 selected.':o[1]?'Floor 2 selected.':o[2]?'Floor 3 selected.':'';
+}
+document.querySelectorAll('#tg button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;V[k]^=1;b.classList.toggle('on',!!V[k]);b.setAttribute('aria-pressed',!!V[k]);b.textContent=LBL[k]+' = '+V[k];calc()});
+ $('#arrival').onclick=()=>{V.E=1;const b=$('#tg [data-k=E]');b.classList.add('on');b.setAttribute('aria-pressed','true');b.textContent=LBL.E+' = 1';calc();setTimeout(()=>{V.E=0;b.classList.remove('on');b.setAttribute('aria-pressed','false');b.textContent=LBL.E+' = 0';calc()},1800)};calc();
+
+/* section 5: simple interactive five-bit counter */
+(function(){
+ let val=0;const MU='#8aa0c4',CY='#22e4ff';
+ let svg='<g font-family="monospace" font-size="12" fill="#e8f1ff">';
+ svg+='<text x="20" y="35" fill="#8b5cf6">SHARED CLOCK</text><path d="M20 55H640" stroke="#8b5cf6" stroke-width="2" stroke-dasharray="6 8" class="flow"/>';
+ for(let i=0;i<5;i++){const b=4-i,x=20+i*130;
+  svg+='<rect id="ff'+b+'" x="'+x+'" y="105" width="92" height="112" rx="9" fill="rgba(59,130,246,.1)" stroke="'+MU+'" stroke-width="1.5"/><text x="'+(x+12)+'" y="128" fill="#8aa0c4">D FLIP-FLOP</text><text x="'+(x+46)+'" y="158" text-anchor="middle" fill="#8aa0c4">Q'+b+'</text><text id="qv'+b+'" x="'+(x+46)+'" y="197" text-anchor="middle" font-size="30" fill="'+MU+'">0</text><path d="M'+(x+46)+' 217V260" stroke="#22e4ff" opacity=".6"/>';
+ }
+ svg+='<text x="20" y="292" fill="#8aa0c4">5 BITS STORE THE VEHICLE COUNT</text></g>';
+ $('#ctr').innerHTML=svg;
+ function draw(){for(let b=0;b<5;b++){const bit=(val>>b)&1;$('#qv'+b).textContent=bit;$('#qv'+b).setAttribute('fill',bit?CY:MU);$('#ff'+b).setAttribute('stroke',bit?CY:MU);$('#ff'+b).style.filter=bit?'drop-shadow(0 0 8px '+CY+')':'';}
+  $('#decimal').textContent=String(val).padStart(2,'0')+' / 20';$('#binary').textContent=val.toString(2).padStart(5,'0');
+  const full=val===20;$('#counterFull').textContent=full?'FLOOR FULL':'SPACE AVAILABLE';$('#counterFull').classList.toggle('on',full);
+ }
+ $('#addCar').onclick=()=>{if(val<20)val++;draw()};$('#removeCar').onclick=()=>{if(val>0)val--;draw()};$('#rst').onclick=()=>{val=0;draw()};draw();
+})();
+
+
+
+/* section 7: parking challenge */
+(function(){
+ const rounds=[
+  {c:[8,20,4],q:'A new car arrives. Which floor gets priority?'},
+  {c:[20,6,2],q:'Floor 1 is full. Where does the next car go?'},
+  {c:[20,20,13],q:'Two floors are full. Choose the available floor.'},
+  {c:[20,20,20],q:'All floors are full. What should the system do?'},
+  {c:[11,20,20],q:'Floor 1 still has space. Which floor is selected?'}
+ ];
+ let index=0,score=0,answered=false;
+ const $id=id=>document.getElementById(id);
+ function expected(c){return c.findIndex(n=>n<20)}
+ function render(){
+  const r=rounds[index], target=expected(r.c);
+  $id('challengeRound').textContent='ROUND '+String(index+1).padStart(2,'0')+' / 05';
+  $id('challengeScore').textContent='SCORE '+score;
+  $id('challengeQuestion').textContent=r.q;
+  $id('challengeHint').textContent='F1 → F2 → F3 · Select the first floor with free spaces.';
+  $id('challengeFeedback').textContent='';
+  $id('challengeNext').disabled=true;
+  $id('challengeNext').textContent=index===rounds.length-1?'SEE RESULT →':'NEXT CHALLENGE →';
+  $id('challengeChoices').querySelectorAll('button').forEach(b=>{b.disabled=false;b.classList.remove('on')});
+  $id('challengeFloors').innerHTML=r.c.map((n,i)=>'<div class="glass fc"><b class="mono">FLOOR '+(i+1)+'</b><div class="chip big">'+String(n).padStart(2,'0')+' / 20</div><div class="lamp '+(n===20?'on':'')+'">'+(n===20?'FULL':'AVAILABLE')+'</div></div>').join('');
+  if(index===rounds.length-1 && answered===true){}
+ }
+ function choose(choice){
+  if(answered)return;
+  answered=true;
+  const r=rounds[index], right=expected(r.c), allFull=right===-1;
+  const correct=allFull?choice===3:choice===right;
+  if(correct)score++;
+  $id('challengeScore').textContent='SCORE '+score;
+  $id('challengeChoices').querySelectorAll('button').forEach(b=>{b.disabled=true;b.classList.toggle('on',+b.dataset.choice===choice)});
+  if(allFull){
+   $id('challengeFeedback').textContent=choice===3?'✓ Correct! Entry is blocked — all floors are FULL.':'Not quite. All floors are FULL, so entry must be blocked.';
+  }else{
+   $id('challengeFeedback').textContent=correct?'✓ Correct! Floor '+(right+1)+' is the first available floor.':'Not quite. Priority sends the car to Floor '+(right+1)+'.';
+  }
+  $id('challengeNext').disabled=false;
+ }
+ function finish(){
+  $id('challengeQuestion').textContent='Challenge complete!';
+  $id('challengeHint').textContent='You tested the priority allocation rule.';
+  $id('challengeChoices').innerHTML='';
+  $id('challengeFeedback').textContent='FINAL SCORE: '+score+' / 5';
+  $id('challengeNext').disabled=true;
+  $id('challengeNext').textContent='COMPLETED';
+  $id('challengeFloors').innerHTML='<div class="glass fc" style="grid-column:1/-1"><div class="thanks">'+score+'/5</div><p class="mut">Priority logic mastered?</p></div>';
+ }
+ $id('challengeChoices').addEventListener('click',e=>{
+  const b=e.target.closest('[data-choice]');if(!b)return;choose(+b.dataset.choice);
+ });
+ // Add a fourth choice for the all-full case.
+ const block=document.createElement('button');block.className='btn';block.dataset.choice='3';block.textContent='BLOCK ENTRY';
+ $id('challengeChoices').append(block);
+ $id('challengeNext').onclick=()=>{if(index===rounds.length-1){finish();return}index++;answered=false;render()};
+ $id('challengeRestart').onclick=()=>{index=0;score=0;answered=false;$id('challengeChoices').innerHTML='<button class="btn" data-choice="0">FLOOR 1</button><button class="btn" data-choice="1">FLOOR 2</button><button class="btn" data-choice="2">FLOOR 3</button><button class="btn" data-choice="3">BLOCK ENTRY</button>';render()};
+ render();
+})();
+
+/* section 6: simulator */
+const SEG={0:'abcdef',1:'bc',2:'abdeg',3:'abcdg',4:'bcfg',5:'acdfg',6:'acdefg',7:'abc',8:'abcdefg',9:'abcdfg'},
+L={a:[6,4,24,4],b:[26,6,26,24],c:[26,28,26,46],d:[6,48,24,48],e:[4,28,4,46],f:[4,6,4,24],g:[6,26,24,26]};
+function digit(n,x){return Object.keys(L).map(k=>'<line x1="'+(L[k][0]+x)+'" y1="'+L[k][1]+'" x2="'+(L[k][2]+x)+'" y2="'+L[k][3]+'" stroke="'+(SEG[n].includes(k)?'#22e4ff':'rgba(138,160,196,.15)')+'" stroke-width="4" stroke-linecap="round"/>').join('')}
+let cnt=[0,0,0];
+$('#sim').innerHTML=[1,2,3].map(f=>'<div class="glass fc" id="fc'+f+'"><b class="mono">FLOOR '+f+'</b><svg viewBox="0 0 76 52"></svg><div class="lamp" id="fl'+f+'">FLOOR_FULL</div><button class="btn" data-f="'+(f-1)+'">Exit</button></div>').join('');
+function draw(){cnt.forEach((c,i)=>{$('#fc'+(i+1)+' svg').innerHTML=digit(Math.floor(c/10),0)+digit(c%10,40);$('#fl'+(i+1)).classList.toggle('on',c===20)});$('#fullL').classList.toggle('on',cnt.every(c=>c===20))}
+function say(t){$('#msg').textContent=t}
+$('#enter').onclick=()=>{const A=cnt[0]===20,B=cnt[1]===20,C=cnt[2]===20,E=1;
+ if(A&&B&&C){say('FULL: entry blocked');return}
+ const sel=(E&&!A)?0:(E&&A&&!B)?1:2;cnt[sel]++;say('Floor '+(sel+1)+' selected');const el=$('#fc'+(sel+1));el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');draw()};
+document.querySelectorAll('#sim .btn').forEach(b=>b.onclick=()=>{const f=+b.dataset.f;if(cnt[f]>0){cnt[f]--;say('Exit on Floor '+(f+1))}else say('Floor '+(f+1)+' is already 0');draw()});
+$('#reset').onclick=()=>{cnt=[0,0,0];say('');draw()};draw();
+</script>
+</body>
+</html>
